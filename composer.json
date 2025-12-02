@@ -1,23 +1,24 @@
 {
-  "name": "ergebnis/php-package-template",
-  "description": "Provides a GitHub repository template for a PHP package with GitHub Actions workflows using standard PHP development tools.",
+  "name": "notifyafrica/sms-client",
+  "description": "Modern PHP SDK for the Notify Africa SMS HTTP API.",
   "license": "MIT",
   "type": "library",
   "authors": [
     {
-      "name": "Andreas Möller",
-      "email": "am@localheinz.com",
-      "homepage": "https://localheinz.com"
+      "name": "Notify Africa",
+      "homepage": "https://notifyafrica.com"
     }
   ],
-  "homepage": "https://github.com/ergebnis/php-package-template",
+  "homepage": "https://github.com/iPFSoftwares/notify-africa-php",
   "support": {
-    "issues": "https://github.com/ergebnis/php-package-template/issues",
-    "source": "https://github.com/ergebnis/php-package-template",
-    "security": "https://github.com/ergebnis/php-package-template/blob/main/.github/SECURITY.md"
+    "issues": "https://github.com/iPFSoftwares/notify-africa-php/issues",
+    "source": "https://github.com/iPFSoftwares/notify-africa-php",
+    "security": "https://github.com/iPFSoftwares/notify-africa-php/blob/main/.github/SECURITY.md"
   },
   "require": {
-    "php": "~8.1.0 || ~8.2.0 || ~8.3.0 || ~8.4.0 || ~8.5.0"
+    "php": "~8.1.0 || ~8.2.0 || ~8.3.0 || ~8.4.0 || ~8.5.0",
+    "guzzlehttp/guzzle": "^7.9",
+    "psr/log": "^3.0"
   },
   "require-dev": {
     "ergebnis/composer-normalize": "^2.48.2",
@@ -40,12 +41,12 @@
   },
   "autoload": {
     "psr-4": {
-      "Ergebnis\\Package\\": "src/"
+      "NotifyAfrica\\Sms\\": "src/"
     }
   },
   "autoload-dev": {
     "psr-4": {
-      "Ergebnis\\Package\\Test\\": "test/"
+      "NotifyAfrica\\Sms\\Test\\": "test/"
     }
   },
   "config": {
