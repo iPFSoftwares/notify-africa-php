@@ -1,62 +1,135 @@
-# php-package-template
+# Notify Africa SMS Client
 
-[![Integrate](https://github.com/ergebnis/php-package-template/workflows/Integrate/badge.svg)](https://github.com/ergebnis/php-package-template/actions)
-[![Merge](https://github.com/ergebnis/php-package-template/workflows/Merge/badge.svg)](https://github.com/ergebnis/php-package-template/actions)
-[![Release](https://github.com/ergebnis/php-package-template/workflows/Release/badge.svg)](https://github.com/ergebnis/php-package-template/actions)
-[![Renew](https://github.com/ergebnis/php-package-template/workflows/Renew/badge.svg)](https://github.com/ergebnis/php-package-template/actions)
-
-[![Code Coverage](https://codecov.io/gh/ergebnis/php-package-template/branch/main/graph/badge.svg)](https://codecov.io/gh/ergebnis/php-package-template)
-
-[![Latest Stable Version](https://poser.pugx.org/ergebnis/php-package-template/v/stable)](https://packagist.org/packages/ergebnis/php-package-template)
-[![Total Downloads](https://poser.pugx.org/ergebnis/php-package-template/downloads)](https://packagist.org/packages/ergebnis/php-package-template)
-[![Monthly Downloads](http://poser.pugx.org/ergebnis/php-package-template/d/monthly)](https://packagist.org/packages/ergebnis/php-package-template)
-
-This project provides a [GitHub repository template](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template) for a [`composer`](https://getcomposer.org) package with [GitHub Actions](https://docs.github.com/en/actions) workflows using standard PHP development tools.
+A modern PHP 8.1+ SDK for integrating with the Notify Africa SMS HTTP API. This library provides a convenient, typed API for sending single or bulk SMS messages with robust error handling and first-class testing support.
 
 ## Installation
 
-Run
-
 ```sh
-composer require ergebnis/php-package-template
+composer require notifyafrica/sms-client
 ```
+
+## Quick Start
+
+```php
+<?php
+
+use NotifyAfrica\Sms\ClientConfig;
+use NotifyAfrica\Sms\NotifyAfricaClient;
+use NotifyAfrica\Sms\Request\SingleMessageRequest;
+
+$config = new ClientConfig(
+    apiToken: 'your-api-token',
+    baseUri: 'https://api.notifyafrica.com',
+);
+
+$client = new NotifyAfricaClient($config);
+
+$response = $client->sendSingleMessage(
+    new SingleMessageRequest(
+        phoneNumber: '255689737459',
+        message: 'Hello from SDK!',
+        senderId: '137',
+    )
+);
+
+printf('Message ID: %s', $response->getMessageId());
+```
+
+## Features
+
+- ✅ Typed configuration, request, and response objects
+- ✅ Configurable timeouts and HTTP layer (Guzzle by default)
+- ✅ Batch and single message support
+- ✅ Domain-specific exceptions for authentication, validation, and HTTP issues
+- ✅ PSR-3 logging integration
 
 ## Usage
 
-💡 This is a great place for showing a few usage examples!
+### Sending a Single SMS
 
-## Changelog
+```php
+use NotifyAfrica\Sms\Request\SingleMessageRequest;
 
-The maintainers of this project record notable changes to this project in a [changelog](CHANGELOG.md).
+$response = $client->sendSingleMessage(
+    new SingleMessageRequest(
+        phoneNumber: '255689737459',
+        message: 'Hello from SDK!',
+        senderId: '137',
+    )
+);
 
-## Contributing
+echo $response->getMessageId();
+```
 
-The maintainers of this project suggest following the [contribution guide](.github/CONTRIBUTING.md).
+### Sending Batch SMS
 
-## Code of Conduct
+```php
+use NotifyAfrica\Sms\Request\BatchMessageRequest;
 
-The maintainers of this project ask contributors to follow the [code of conduct](.github/CODE_OF_CONDUCT.md).
+$response = $client->sendBatchMessages(
+    new BatchMessageRequest(
+        phoneNumbers: ['255763765548', '255689737839'],
+        message: 'Promotional offer',
+        senderId: '137',
+    )
+);
 
-## General Support Policy
+echo $response->getBatchId();
+```
 
-The maintainers of this project provide limited support.
+## Error Handling
 
-You can support the maintenance of this project by [sponsoring @ergebnis](https://github.com/sponsors/ergebnis).
+Wrap calls in a try/catch block to handle failures:
 
-## PHP Version Support Policy
+```php
+use NotifyAfrica\Sms\Exception\AuthenticationException;
+use NotifyAfrica\Sms\Exception\ValidationException;
+use NotifyAfrica\Sms\Exception\HttpRequestException;
 
-This project supports PHP versions with [active and security support](https://www.php.net/supported-versions.php).
+try {
+    $client->sendSingleMessage($request);
+} catch (AuthenticationException $exception) {
+    // invalid token or insufficient permissions
+} catch (ValidationException $exception) {
+    // request payload issues
+} catch (HttpRequestException $exception) {
+    // network or unexpected API response
+}
+```
 
-The maintainers of this project add support for a PHP version following its initial release and drop support for a PHP version when it has reached the end of security support.
+## Configuration
 
-## Security Policy
+`ClientConfig` accepts the following options:
 
-This project has a [security policy](.github/SECURITY.md).
+| Option           | Type            | Description                                      | Default                        |
+|------------------|-----------------|--------------------------------------------------|--------------------------------|
+| `apiToken`       | string          | Required Notify Africa API token                 | —                              |
+| `baseUri`        | string          | Base API URL                                     | `https://api.notifyafrica.com` |
+| `timeout`        | float           | Request timeout (seconds)                        | `10.0`                         |
+| `connectTimeout` | float           | Connection timeout (seconds)                     | `5.0`                          |
+| `logger`         | LoggerInterface | Optional PSR-3 logger                            | `Psr\Log\NullLogger`          |
+
+## Examples
+
+The `examples/` directory contains runnable scripts:
+
+- `examples/send_single.php`
+- `examples/send_batch.php`
+
+Run them with:
+
+```sh
+php examples/send_single.php
+php examples/send_batch.php
+```
+
+## Testing
+
+```sh
+composer install
+vendor/bin/phpunit --configuration test/Unit/phpunit.xml
+```
 
 ## License
 
-This project uses the [MIT license](LICENSE.md).
-
-## Social
-
-Follow [@localheinz](https://twitter.com/intent/follow?screen_name=localheinz) and [@ergebnis](https://twitter.com/intent/follow?screen_name=ergebnis) on Twitter.
+MIT License. See [LICENSE.md](LICENSE.md).
