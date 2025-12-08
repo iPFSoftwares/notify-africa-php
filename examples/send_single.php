@@ -10,7 +10,7 @@ require __DIR__ . '/../vendor/autoload.php';
 
 $config = new ClientConfig(
     apiToken: getenv('NOTIFY_AFRICA_TOKEN') ?: 'replace-me',
-    baseUri: getenv('NOTIFY_AFRICA_BASE_URI') ?: 'https://api.notifyafrica.com',
+    baseUri: getenv('NOTIFY_AFRICA_BASE_URI') ?: 'https://api.notify.africa',
 );
 
 $client = new NotifyAfricaClient($config);

@@ -19,7 +19,7 @@ use NotifyAfrica\Sms\Request\SingleMessageRequest;
 
 $config = new ClientConfig(
     apiToken: 'your-api-token',
-    baseUri: 'https://api.notifyafrica.com',
+    baseUri: 'https://api.notify.africa',
 );
 
 $client = new NotifyAfricaClient($config);
@@ -104,7 +104,7 @@ try {
 | Option           | Type            | Description                                      | Default                        |
 |------------------|-----------------|--------------------------------------------------|--------------------------------|
 | `apiToken`       | string          | Required Notify Africa API token                 | —                              |
-| `baseUri`        | string          | Base API URL                                     | `https://api.notifyafrica.com` |
+| `baseUri`        | string          | Base API URL                                     | `https://api.notify.africa` |
 | `timeout`        | float           | Request timeout (seconds)                        | `10.0`                         |
 | `connectTimeout` | float           | Connection timeout (seconds)                     | `5.0`                          |
 | `logger`         | LoggerInterface | Optional PSR-3 logger                            | `Psr\Log\NullLogger`          |

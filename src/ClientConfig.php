@@ -12,7 +12,7 @@ final class ClientConfig
 {
     private const DEFAULT_TIMEOUT = 10.0;
     private const DEFAULT_CONNECT_TIMEOUT = 5.0;
-    private const DEFAULT_BASE_URI = 'https://api.notifyafrica.com';
+    private const DEFAULT_BASE_URI = 'https://api.notify.africa';
 
     private readonly string $apiToken;
     private readonly string $baseUri;
