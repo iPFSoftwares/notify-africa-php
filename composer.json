@@ -1,5 +1,5 @@
 {
-  "name": "notifyafrica/sms-client",
+  "name": "ipfsoftwares/notify-africa-php",
   "description": "Modern PHP SDK for the Notify Africa SMS HTTP API.",
   "license": "MIT",
   "type": "library",
