@@ -37,11 +37,11 @@ printf('Message ID: %s', $response->getMessageId());
 
 ## Features
 
-- ✅ Typed configuration, request, and response objects
-- ✅ Configurable timeouts and HTTP layer (Guzzle by default)
-- ✅ Batch and single message support
-- ✅ Domain-specific exceptions for authentication, validation, and HTTP issues
-- ✅ PSR-3 logging integration
+- Typed configuration, request, and response objects
+- Configurable timeouts and HTTP layer (Guzzle by default)
+- Batch and single message support
+- Domain-specific exceptions for authentication, validation, and HTTP issues
+- PSR-3 logging integration
 
 ## Usage
 
