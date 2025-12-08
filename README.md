@@ -5,7 +5,7 @@ A modern PHP 8.1+ SDK for integrating with the Notify Africa SMS HTTP API. This 
 ## Installation
 
 ```sh
-composer require ipfsoftwares/notify-africa-php
+composer require ipfsoftwares/notify-africa-php:dev-main
 ```
 
 ## Quick Start
