@@ -97,7 +97,11 @@ abstract class ApiResponse
         $timestamp = DateTimeImmutable::createFromFormat(DateTimeInterface::ATOM, $value);
 
         if ($timestamp === false) {
-            return new DateTimeImmutable($value);
+            try {
+                return new DateTimeImmutable($value);
+            } catch (\Exception $exception) {
+                throw new InvalidArgumentException('Response timestamp must be a valid date-time string.', 0, $exception);
+            }
         }
 
         return $timestamp;
