@@ -122,14 +122,127 @@ final class NotifyAfricaClientTest extends Framework\TestCase
         $client->sendSingleMessage(new SingleMessageRequest('255689737459', 'Hello', '137'));
     }
 
+    public function testAuthenticationErrorWithEmptyBodyThrowsAuthenticationException(): void
+    {
+        $client = new NotifyAfricaClient($this->config, $this->createHttpClientWithRawResponse(401, ''));
+
+        try {
+            $client->sendSingleMessage(new SingleMessageRequest('255689737459', 'Hello', '137'));
+            self::fail('Expected an AuthenticationException.');
+        } catch (AuthenticationException $exception) {
+            self::assertSame(401, $exception->getHttpStatusCode());
+            self::assertSame('', $exception->getResponseBody());
+        }
+    }
+
+    public function testForbiddenErrorWithHtmlBodyThrowsAuthenticationException(): void
+    {
+        $body = '<html><body>Forbidden</body></html>';
+        $client = new NotifyAfricaClient($this->config, $this->createHttpClientWithRawResponse(403, $body));
+
+        try {
+            $client->sendBatchMessages(new BatchMessageRequest(['255763765548'], 'test', '137'));
+            self::fail('Expected an AuthenticationException.');
+        } catch (AuthenticationException $exception) {
+            self::assertSame(403, $exception->getHttpStatusCode());
+            self::assertSame($body, $exception->getResponseBody());
+        }
+    }
+
+    public function testValidationErrorWithNonJsonBodyThrowsValidationException(): void
+    {
+        $client = new NotifyAfricaClient($this->config, $this->createHttpClientWithRawResponse(422, 'Unprocessable Entity'));
+
+        $this->expectException(ValidationException::class);
+
+        $client->sendSingleMessage(new SingleMessageRequest('255689737459', 'Hello', '137'));
+    }
+
+    public function testServerErrorWithHtmlBodyThrowsHttpRequestException(): void
+    {
+        $client = new NotifyAfricaClient($this->config, $this->createHttpClientWithRawResponse(502, '<html><body>Bad Gateway</body></html>'));
+
+        try {
+            $client->sendSingleMessage(new SingleMessageRequest('255689737459', 'Hello', '137'));
+            self::fail('Expected an HttpRequestException.');
+        } catch (HttpRequestException $exception) {
+            self::assertSame(502, $exception->getHttpStatusCode());
+        }
+    }
+
+    public function testSuccessfulResponseWithIncompleteEnvelopeThrowsHttpRequestException(): void
+    {
+        $payload = [
+            'status' => 200,
+            'message' => 'OK',
+            'timestamp' => '2025-11-13T12:36:09.751Z',
+            'data' => [
+                'messageId' => '156023',
+            ],
+        ];
+
+        $client = new NotifyAfricaClient($this->config, $this->createHttpClientWithResponse(200, $payload));
+
+        try {
+            $client->sendSingleMessage(new SingleMessageRequest('255689737459', 'Hello', '137'));
+            self::fail('Expected an HttpRequestException.');
+        } catch (HttpRequestException $exception) {
+            self::assertSame(200, $exception->getHttpStatusCode());
+            self::assertSame(\json_encode($payload, JSON_THROW_ON_ERROR), $exception->getResponseBody());
+            self::assertInstanceOf(\InvalidArgumentException::class, $exception->getPrevious());
+        }
+    }
+
+    public function testSuccessfulBatchResponseWithIncompleteEnvelopeThrowsHttpRequestException(): void
+    {
+        $httpClient = $this->createHttpClientWithResponse(200, [
+            'status' => 200,
+            'message' => 'OK',
+            'path' => '/api/v1/api/messages/batch',
+            'data' => [
+                'batchId' => 'BATCH-1',
+            ],
+        ]);
+
+        $client = new NotifyAfricaClient($this->config, $httpClient);
+
+        $this->expectException(HttpRequestException::class);
+
+        $client->sendBatchMessages(new BatchMessageRequest(['255763765548'], 'test', '137'));
+    }
+
+    public function testSuccessfulResponseWithUnparseableTimestampThrowsHttpRequestException(): void
+    {
+        $httpClient = $this->createHttpClientWithResponse(200, [
+            'status' => 200,
+            'message' => 'OK',
+            'timestamp' => 'not-a-timestamp',
+            'path' => '/api/v1/api/messages/send',
+            'data' => [
+                'messageId' => '156023',
+            ],
+        ]);
+
+        $client = new NotifyAfricaClient($this->config, $httpClient);
+
+        $this->expectException(HttpRequestException::class);
+
+        $client->sendSingleMessage(new SingleMessageRequest('255689737459', 'Hello', '137'));
+    }
+
     /**
      * @param array<string, mixed> $payload
      */
     private function createHttpClientWithResponse(int $statusCode, array $payload): HttpClientInterface
     {
+        return $this->createHttpClientWithRawResponse($statusCode, \json_encode($payload, JSON_THROW_ON_ERROR));
+    }
+
+    private function createHttpClientWithRawResponse(int $statusCode, string $body): HttpClientInterface
+    {
         $response = $this->createMock(ResponseInterface::class);
         $response->method('getStatusCode')->willReturn($statusCode);
-        $response->method('getBody')->willReturn(Utils::streamFor(\json_encode($payload, JSON_THROW_ON_ERROR)));
+        $response->method('getBody')->willReturn(Utils::streamFor($body));
 
         $httpClient = $this->createMock(HttpClientInterface::class);
         $httpClient->method('request')->willReturn($response);

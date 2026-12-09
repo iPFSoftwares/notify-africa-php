@@ -12,9 +12,9 @@ use NotifyAfrica\Sms\Http\GuzzleHttpClient;
 use NotifyAfrica\Sms\Http\HttpClientInterface;
 use NotifyAfrica\Sms\Request\BatchMessageRequest;
 use NotifyAfrica\Sms\Request\SingleMessageRequest;
+use NotifyAfrica\Sms\Response\ApiResponse;
 use NotifyAfrica\Sms\Response\BatchMessageResponse;
 use NotifyAfrica\Sms\Response\SingleMessageResponse;
-use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
 
 final class NotifyAfricaClient
@@ -36,24 +36,31 @@ final class NotifyAfricaClient
 
     public function sendSingleMessage(SingleMessageRequest $request): SingleMessageResponse
     {
-        $payload = $this->sendJsonRequest(self::SINGLE_ENDPOINT, $request->toPayload());
-
-        return SingleMessageResponse::fromPayload($payload);
+        return $this->sendJsonRequest(
+            self::SINGLE_ENDPOINT,
+            $request->toPayload(),
+            static fn (array $payload): SingleMessageResponse => SingleMessageResponse::fromPayload($payload),
+        );
     }
 
     public function sendBatchMessages(BatchMessageRequest $request): BatchMessageResponse
     {
-        $payload = $this->sendJsonRequest(self::BATCH_ENDPOINT, $request->toPayload());
-
-        return BatchMessageResponse::fromPayload($payload);
+        return $this->sendJsonRequest(
+            self::BATCH_ENDPOINT,
+            $request->toPayload(),
+            static fn (array $payload): BatchMessageResponse => BatchMessageResponse::fromPayload($payload),
+        );
     }
 
     /**
-     * @param array<string, mixed> $body
+     * @template TResponse of ApiResponse
      *
-     * @return array<string, mixed>
+     * @param array<string, mixed>                      $body
+     * @param \Closure(array<string, mixed>): TResponse $createResponse
+     *
+     * @return TResponse
      */
-    private function sendJsonRequest(string $endpoint, array $body): array
+    private function sendJsonRequest(string $endpoint, array $body, \Closure $createResponse): ApiResponse
     {
         $uri = \sprintf('%s%s', $this->config->getBaseUri(), $endpoint);
         $options = [
@@ -70,29 +77,50 @@ final class NotifyAfricaClient
         ]);
 
         $response = $this->httpClient->request('POST', $uri, $options);
+        $statusCode = $response->getStatusCode();
+        $rawBody = (string) $response->getBody();
 
-        $decoded = $this->decodeResponse($response);
+        $decoded = $this->decodeResponse($statusCode, $rawBody);
 
-        $this->assertSuccessfulResponse($response->getStatusCode(), $decoded, (string) $response->getBody());
+        $this->assertSuccessfulResponse($statusCode, $decoded, $rawBody);
 
-        return $decoded;
+        try {
+            return $createResponse($decoded);
+        } catch (\InvalidArgumentException $exception) {
+            throw HttpRequestException::fromResponse(
+                \sprintf('Unexpected API response: %s', $exception->getMessage()),
+                $statusCode,
+                $rawBody,
+                $exception,
+            );
+        }
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function decodeResponse(ResponseInterface $response): array
+    private function decodeResponse(int $statusCode, string $rawBody): array
     {
-        $rawBody = (string) $response->getBody();
+        // Error responses are classified by their HTTP status code, so a body that is not
+        // JSON (empty, or an HTML page from a proxy) must not hide e.g. a 401 behind a parse error.
+        $isErrorResponse = $statusCode >= 400;
 
         try {
             $decoded = \json_decode($rawBody, true, 512, JSON_THROW_ON_ERROR);
         } catch (\JsonException $exception) {
-            throw HttpRequestException::fromResponse('Unable to parse API response.', $response->getStatusCode(), $rawBody, $exception);
+            if ($isErrorResponse) {
+                return [];
+            }
+
+            throw HttpRequestException::fromResponse('Unable to parse API response.', $statusCode, $rawBody, $exception);
         }
 
         if (!\is_array($decoded)) {
-            throw HttpRequestException::fromResponse('API response must be a JSON object.', $response->getStatusCode(), $rawBody);
+            if ($isErrorResponse) {
+                return [];
+            }
+
+            throw HttpRequestException::fromResponse('API response must be a JSON object.', $statusCode, $rawBody);
         }
 
         return $decoded;
